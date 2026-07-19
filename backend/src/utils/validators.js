@@ -9,12 +9,56 @@ const RESERVED_ALIASES = new Set(['api', 'health']);
 const ALIAS_PATTERN = /^[a-zA-Z0-9_-]{3,30}$/;
 
 export function isValidUrl(value) {
+    // Must be a non-empty string
+    if (typeof value !== 'string' || !value.trim()) return false;
+
+    let parsed;
     try {
-        new URL(value);
-        return true;
+        parsed = new URL(value);
     } catch {
         return false;
     }
+
+    // Only accept standard web protocols — rejects ftp://, mailto:, htp://, etc.
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+        return false;
+    }
+
+    const hostname = parsed.hostname;
+
+    // Hostname must exist and not be empty
+    if (!hostname) return false;
+
+    // IPv6 literals are allowed (browser already validates them)
+    if (hostname.startsWith('[') && hostname.endsWith(']')) return true;
+
+    // Strip trailing dot (FQDN notation is valid)
+    const host = hostname.endsWith('.') ? hostname.slice(0, -1) : hostname;
+
+    // Split into labels and validate each
+    const labels = host.split('.');
+
+    // Must have at least two labels (i.e. something + TLD) — rejects bare
+    // words like "abc", "localhost" etc.
+    if (labels.length < 2) return false;
+
+    // Each label must be non-empty and contain only valid hostname characters.
+    // This rejects leading/trailing dots, consecutive dots, and labels with
+    // invalid chars (spaces, underscores at domain level, etc.).
+    const LABEL_RE = /^[a-zA-Z0-9]([a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?$/;
+    for (const label of labels) {
+        if (!label) return false;           // empty label → consecutive dots
+        if (!LABEL_RE.test(label)) return false;
+    }
+
+    // The TLD (last label) must be at least 2 alpha characters.
+    // This rejects numeric-only TLDs and single-char TLDs while still
+    // allowing internationalised TLDs that the browser has already
+    // converted to punycode (they start with "xn--" and end in real letters).
+    const tld = labels[labels.length - 1];
+    if (!/^[a-zA-Z]{2,}$/.test(tld)) return false;
+
+    return true;
 }
 
 export function isValidAlias(alias) {

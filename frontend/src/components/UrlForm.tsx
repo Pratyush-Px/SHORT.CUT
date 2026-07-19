@@ -31,18 +31,51 @@ export const UrlForm: React.FC<UrlFormProps> = ({ onSubmit, isLoading }) => {
       return 'Please enter a URL';
     }
 
-    // Auto prepend https:// if it doesn't start with http:// or https://
-    if (!/^https?:\/\//i.test(trimmed)) {
+    // Auto-prepend https:// only if the input lacks a scheme entirely.
+    // We do NOT prepend when the user typed something like "htp://…" so
+    // that the protocol check below can reject it explicitly.
+    if (!/^[a-zA-Z][a-zA-Z0-9+\-.]*:\/\//i.test(trimmed)) {
       trimmed = 'https://' + trimmed;
     }
 
+    let parsed: URL;
     try {
-      new URL(trimmed);
-      return trimmed;
+      parsed = new URL(trimmed);
     } catch {
-      return 'Invalid URL format. Please check the spelling.';
+      return null; // triggers "Please enter a valid URL" message
     }
+
+    // Only http / https
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+      return null;
+    }
+
+    const hostname = parsed.hostname;
+    if (!hostname) return null;
+
+    // Allow IPv6 literals — the URL parser already validates their format
+    if (hostname.startsWith('[') && hostname.endsWith(']')) return trimmed;
+
+    // Strip optional trailing dot (FQDN notation)
+    const host = hostname.endsWith('.') ? hostname.slice(0, -1) : hostname;
+    const labels = host.split('.');
+
+    // Require at least two labels — rejects bare words like "abc", "localhost"
+    if (labels.length < 2) return null;
+
+    // Each label: starts & ends with alphanumeric, may contain hyphens
+    const LABEL_RE = /^[a-zA-Z0-9]([a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?$/;
+    for (const label of labels) {
+      if (!label || !LABEL_RE.test(label)) return null;
+    }
+
+    // TLD must be purely alphabetic and at least 2 chars — rejects ".123", ".c"
+    const tld = labels[labels.length - 1];
+    if (!/^[a-zA-Z]{2,}$/.test(tld)) return null;
+
+    return trimmed;
   };
+
 
   const handleAliasChange = (val: string) => {
     // Only allow alphanumeric, hyphens, and underscores

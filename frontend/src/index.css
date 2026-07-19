@@ -1,0 +1,73 @@
+@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body {
+    @apply bg-obsidian text-cream font-sans antialiased selection:bg-volt selection:text-obsidian overflow-x-hidden;
+    background-color: #0A0A0C;
+  }
+}
+
+/* Custom Scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: #0A0A0C;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #1D1E22;
+  border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #3E4048;
+}
+
+/* Custom styles for ticket perforated edges */
+.perforated-top {
+  position: relative;
+}
+
+.perforated-top::before {
+  content: '';
+  position: absolute;
+  top: -4px;
+  left: 0;
+  right: 0;
+  height: 8px;
+  background-image: radial-gradient(circle, #0A0A0C 4px, transparent 5px);
+  background-size: 16px 16px;
+  background-position: -8px 0;
+}
+
+.perforated-bottom {
+  position: relative;
+}
+
+.perforated-bottom::before {
+  content: '';
+  position: absolute;
+  bottom: -4px;
+  left: 0;
+  right: 0;
+  height: 8px;
+  background-image: radial-gradient(circle, #0A0A0C 4px, transparent 5px);
+  background-size: 16px 16px;
+  background-position: -8px 0;
+}
+
+/* Utility to hide scrollbars but keep scrolling */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}

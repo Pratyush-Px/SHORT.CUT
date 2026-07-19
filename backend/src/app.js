@@ -1,15 +1,24 @@
 import express from 'express';
 import cors from 'cors';
+import helmet from 'helmet';
 import urlRoutes from './routes/url.routes.js';
 import { errorHandler } from './middlewares/errorHandler.js';
 
 const app = express();
 
-// Parses incoming JSON request bodies into req.body
+// Basic security headers (sensible defaults for an API).
+app.use(helmet());
+
+// In production, only allow requests from your real frontend domain.
+// FRONTEND_URL is set as an env var on Render; falls back to allowing
+// everything in local dev if it's not set.
+const corsOptions = process.env.FRONTEND_URL
+    ? { origin: process.env.FRONTEND_URL }
+    : {}; // no restriction — local dev only
+
+app.use(cors(corsOptions));
 app.use(express.json());
-app.use(cors());
-// Simple request logger — handy while developing, remove or replace
-// with something like morgan if this grows into a real production app.
+
 app.use((req, res, next) => {
     console.log(`${req.method} ${req.url}`);
     next();
@@ -17,9 +26,6 @@ app.use((req, res, next) => {
 
 app.use(urlRoutes);
 
-// Must be registered LAST — Express only treats a 4-arg middleware
-// as an error handler, and it only catches errors from routes
-// registered before it.
 app.use(errorHandler);
 
 export default app;
